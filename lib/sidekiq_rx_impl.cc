@@ -412,6 +412,15 @@ bool sidekiq_rx_impl::start()
         throw std::runtime_error("Failure: skiq_reset_timestamps");
     }
 
+    status = skiq_set_rx_transfer_timeout(card, receive_timeout_us);
+    if (status != 0)
+    {
+        d_logger->error("Error: could not set RX receive timeout to {} us, status {}",
+                        receive_timeout_us, status);
+        throw std::runtime_error("Failure: skiq_set_rx_transfer_timeout");
+    }
+    d_logger->info("Info: RX receive timeout set to {} us", receive_timeout_us);
+
     handles[0] = hdl1;
     nrhandles = 1;
 

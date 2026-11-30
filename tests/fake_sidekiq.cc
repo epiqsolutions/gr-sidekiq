@@ -536,6 +536,15 @@ int32_t skiq_apply_topology(uint8_t card, uint8_t topology_id)
     return -ENOTSUP;
 }
 
+int32_t skiq_set_rx_transfer_timeout(uint8_t card, int32_t timeout_us)
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    const auto status = record("skiq_set_rx_transfer_timeout", -1, timeout_us);
+    if (status) return status;
+    if (card != 0) return -ENODEV;
+    return 0;
+}
+
 skiq_rx_status_t skiq_receive(uint8_t card, skiq_rx_hdl_t* handle,
                               skiq_rx_block_t** block, uint32_t* bytes)
 {

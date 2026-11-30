@@ -75,6 +75,7 @@ private:
     static constexpr int cal_type_both = 2;
     static constexpr int run_cal = 1;
     static constexpr int non_blocking_timeout = 10;
+    static constexpr int32_t receive_timeout_us = 10000;
     // Declared first so it outlives all other members during destruction.
     std::unique_ptr<sidekiq_session> session;
     /* private methods */

@@ -101,6 +101,10 @@ BOOST_AUTO_TEST_CASE(rx_single_channel_samples)
         BOOST_CHECK_SMALL(data[i].imag() - iq[2 * (i % rx_samples) + 1] / 2047.0f, 1e-6f);
     }
     BOOST_CHECK_EQUAL(count_calls("skiq_start_rx_streaming_multi_on_trigger"), 1);
+    const auto calls = fake_sidekiq::calls();
+    BOOST_CHECK(std::any_of(calls.begin(), calls.end(), [](const auto& call) {
+        return call.name == "skiq_set_rx_transfer_timeout" && call.value == 10000;
+    }));
     BOOST_CHECK_EQUAL(count_calls("skiq_stop_rx_streaming_multi_on_trigger"), 1);
 }
 
