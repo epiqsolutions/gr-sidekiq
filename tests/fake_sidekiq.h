@@ -39,5 +39,6 @@ size_t pending_count();
 // the graph. Timestamps repeat on replay. With repeat=false, exhaustion returns
 // no-data; no script also models an idle receiver after a successful start.
 void set_rx_script(const std::vector<rx_packet>& packets, bool repeat = true);
+void set_rx_transfer_timeout(int32_t timeout_us);
 void fail_next(const std::string& function, int32_t status);
 } // namespace fake_sidekiq
