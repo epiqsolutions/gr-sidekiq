@@ -45,6 +45,7 @@ struct state {
     size_t rx_index = 0;
     bool rx_repeat = true;
     std::map<skiq_rx_hdl_t, uint32_t> rx_cal_available;
+    int32_t rx_transfer_timeout = RX_TRANSFER_NO_WAIT;
     std::map<std::string, int32_t> failures;
 };
 state s;
@@ -93,6 +94,8 @@ void set_rx_script(const std::vector<rx_packet>& packets, bool repeat)
     s.rx_index = 0;
     s.rx_repeat = repeat;
 }
+void set_rx_transfer_timeout(int32_t timeout_us)
+{ std::lock_guard<std::mutex> lock(mutex); s.rx_transfer_timeout = timeout_us; }
 size_t buffer_reuse_count() { std::lock_guard<std::mutex> lock(mutex); return s.reused_buffers; }
 bool complete_one(int32_t status)
 {
@@ -534,6 +537,26 @@ int32_t skiq_apply_topology(uint8_t card, uint8_t topology_id)
     if (status) return status;
     if (card != 0) return -ENODEV;
     return -ENOTSUP;
+}
+
+int32_t skiq_set_rx_transfer_timeout(uint8_t card, int32_t timeout_us)
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    const auto status = record("skiq_set_rx_transfer_timeout", -1, timeout_us);
+    if (status) return status;
+    if (card != 0) return -ENODEV;
+    s.rx_transfer_timeout = timeout_us;
+    return 0;
+}
+
+int32_t skiq_get_rx_transfer_timeout(uint8_t card, int32_t* p_timeout_us)
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    const auto status = record("skiq_get_rx_transfer_timeout");
+    if (status) return status;
+    if (card != 0) return -ENODEV;
+    *p_timeout_us = s.rx_transfer_timeout;
+    return 0;
 }
 
 skiq_rx_status_t skiq_receive(uint8_t card, skiq_rx_hdl_t* handle,

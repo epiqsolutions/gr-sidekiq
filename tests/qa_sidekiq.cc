@@ -101,7 +101,30 @@ BOOST_AUTO_TEST_CASE(rx_single_channel_samples)
         BOOST_CHECK_SMALL(data[i].imag() - iq[2 * (i % rx_samples) + 1] / 2047.0f, 1e-6f);
     }
     BOOST_CHECK_EQUAL(count_calls("skiq_start_rx_streaming_multi_on_trigger"), 1);
+    const auto calls = fake_sidekiq::calls();
+    BOOST_CHECK(std::any_of(calls.begin(), calls.end(), [](const auto& call) {
+        return call.name == "skiq_set_rx_transfer_timeout" && call.value == 10000;
+    }));
     BOOST_CHECK_EQUAL(count_calls("skiq_stop_rx_streaming_multi_on_trigger"), 1);
+}
+
+BOOST_AUTO_TEST_CASE(rx_timeout_unsupported_uses_nonblocking_receive)
+{
+    std::vector<int16_t> iq(2 * rx_samples);
+    fake_sidekiq::set_rx_script({{skiq_rx_hdl_A1, 10000, iq}});
+    fake_sidekiq::set_rx_transfer_timeout(RX_TRANSFER_WAIT_NOT_SUPPORTED);
+    auto graph = gr::make_top_block("qa_rx_no_wait");
+    auto source = gr::sidekiq::sidekiq_rx::make(
+        0, "A1", "none", 1e6, 800e3, 915e6, 0, 10, 0, 0, 0, 2, 0);
+    auto head = gr::blocks::head::make(sizeof(gr_complex), rx_samples);
+    auto sink = gr::blocks::vector_sink_c::make();
+    graph->connect(source, 0, head, 0);
+    graph->connect(head, 0, sink, 0);
+    graph->run(rx_samples);
+    BOOST_CHECK_EQUAL(sink->data().size(), rx_samples);
+    BOOST_CHECK_EQUAL(count_calls("skiq_get_rx_transfer_timeout"), 1);
+    BOOST_CHECK_EQUAL(count_calls("skiq_set_rx_transfer_timeout"), 0);
+    BOOST_CHECK_EQUAL(count_calls("skiq_start_rx_streaming_multi_on_trigger"), 1);
 }
 
 BOOST_AUTO_TEST_CASE(tx_setters_forward_values)
